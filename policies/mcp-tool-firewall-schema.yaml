@@ -1,0 +1,67 @@
+# A.I.D. Governance Triad - Pillar 2: Intent & Integrity Verification
+# Vendor-neutral MCP tool firewall specification. Enforced by a gateway or
+# proxy placed between the agent runtime and every MCP server.
+version: "1.0"
+kind: McpToolFirewall
+metadata:
+  name: aid-default-firewall
+  author: Uman Ahmed Mohammed
+  repository: https://github.com/umanmd707/aid-governance-triad-framework
+
+defaults:
+  action: deny            # tools not listed below are blocked
+  log_all_calls: true     # emit OpenTelemetry spans for every decision
+  otel:
+    attributes: [initiator_sub, actor_chain, tool, decision, policy_version]
+
+prompt_shield:
+  # Context hygiene against indirect prompt injection.
+  applies_to: [tool_output, retrieved_document, web_content, email_body]
+  provenance_labels: [trusted_system, user_input, untrusted_external]
+  rules:
+    - id: PS-001
+      description: Untrusted external content may not be promoted to instructions.
+      on: untrusted_external
+      action: wrap_as_data_and_strip_directives
+    - id: PS-002
+      description: Tool calls whose arguments derive from untrusted content require a policy check.
+      on: tool_call_from_untrusted_context
+      action: escalate_to_policy_check
+    - id: PS-003
+      description: Run a classifier or prompt-shield service on all untrusted inputs.
+      classifier: pluggable          # any vendor or open-source detector
+      on_detection: block_and_alert
+
+tools:
+  - name: run_sql
+    risk: medium
+    required_scope: "sql:read:*"
+    sql_ast_validation:
+      parser: required               # parse to an AST; never use regex matching
+      allowed_statements: [SELECT]
+      deny_nodes: [Insert, Update, Delete, Merge, Drop, Alter, Truncate, Grant, Create, Exec, Call]
+      deny_multiple_statements: true
+      max_rows: 10000
+      require_where_or_limit: true
+    pii_egress:
+      action: redact
+      method: salted_sha256
+      salt_source: secrets_manager    # per-tenant salt, rotated, never in the prompt
+      fields: [email, phone, ssn, national_id, date_of_birth, address, card_number]
+      output_format: "pii:<field>:<hex_digest_prefix_12>"
+  - name: send_email
+    risk: high
+    required_scope: "mail:send"
+    hitl: required
+  - name: read_document
+    risk: low
+    required_scope: "docs:read:*"
+    pii_egress:
+      action: redact
+      method: salted_sha256
+      salt_source: secrets_manager
+
+behavioral_attestation:
+  baseline_window_days: 14
+  signals: [tool_call_rate, distinct_tools_per_task, row_volume, off_hours_activity]
+  on_anomaly: step_up_to_human_in_the_loop

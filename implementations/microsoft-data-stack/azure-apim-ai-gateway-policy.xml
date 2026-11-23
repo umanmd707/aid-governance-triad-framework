@@ -1,0 +1,98 @@
+<!--
+  A.I.D. Governance Triad - Azure API Management reference policy (DATA BASH '26)
+  Reference only. Replace {{placeholders}}; verify element names against current APIM docs.
+-->
+<policies>
+  <inbound>
+    <base />
+
+    <!-- [A] Validate the Entra token and require a delegation chain -->
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401"
+                  failed-validation-error-message="Invalid or missing token">
+      <openid-config url="https://login.microsoftonline.com/{{tenant-id}}/v2.0/.well-known/openid-configuration" />
+      <audiences>
+        <audience>{{gateway-app-id-uri}}</audience>
+      </audiences>
+      <required-claims>
+        <claim name="act" match="any" />
+      </required-claims>
+    </validate-jwt>
+
+    <!-- [D] Reject tokens that live longer than 300 seconds -->
+    <set-variable name="jwt" value='@(context.Request.Headers.GetValueOrDefault("Authorization","").AsJwt())' />
+    <choose>
+      <when condition='@{
+          var jwt = (Jwt)context.Variables["jwt"];
+          var iat = jwt.Claims.GetValueOrDefault("iat", "0");
+          var exp = jwt.Claims.GetValueOrDefault("exp", "0");
+          return long.Parse(exp) - long.Parse(iat) > 300;
+        }'>
+        <return-response>
+          <set-status code="401" reason="Unauthorized" />
+          <set-body>token_ttl_exceeds_300s</set-body>
+        </return-response>
+      </when>
+    </choose>
+
+    <!-- [I] Prompt shield on the incoming request -->
+    <llm-content-safety backend-id="{{content-safety-backend}}" shield-prompt="true">
+      <categories output-type="EightSeverityLevels">
+        <category name="Hate" threshold="4" />
+        <category name="Violence" threshold="4" />
+      </categories>
+    </llm-content-safety>
+
+    <!-- [D] Ask OPA for the decision -->
+    <send-request mode="new" response-variable-name="opa" timeout="5" ignore-error="false">
+      <set-url>{{opa-url}}/v1/data/aid/dynamic_authority/decision</set-url>
+      <set-method>POST</set-method>
+      <set-header name="Content-Type" exists-action="override">
+        <value>application/json</value>
+      </set-header>
+      <set-body>@{
+        var jwt = (Jwt)context.Variables["jwt"];
+        return new JObject(
+          new JProperty("input", new JObject(
+            new JProperty("token", new JObject(
+              new JProperty("sub", jwt.Claims.GetValueOrDefault("sub","")),
+              new JProperty("iat", long.Parse(jwt.Claims.GetValueOrDefault("iat","0"))),
+              new JProperty("exp", long.Parse(jwt.Claims.GetValueOrDefault("exp","0")))
+            )),
+            new JProperty("request", new JObject(
+              new JProperty("tool", context.Request.Headers.GetValueOrDefault("x-mcp-tool","")),
+              new JProperty("scope", context.Request.Headers.GetValueOrDefault("x-mcp-scope","")),
+              new JProperty("risk", context.Request.Headers.GetValueOrDefault("x-mcp-risk","high"))
+            ))
+          ))
+        ).ToString();
+      }</set-body>
+    </send-request>
+    <choose>
+      <when condition='@(!((IResponse)context.Variables["opa"]).Body.As&lt;JObject&gt;()["result"]["allow"].Value&lt;bool&gt;())'>
+        <return-response>
+          <set-status code="403" reason="Forbidden" />
+          <set-body>denied_by_aid_policy</set-body>
+        </return-response>
+      </when>
+    </choose>
+
+    <!-- Forward the initiator identity for downstream audit -->
+    <set-header name="x-aid-initiator" exists-action="override">
+      <value>@(((Jwt)context.Variables["jwt"]).Claims.GetValueOrDefault("sub",""))</value>
+    </set-header>
+  </inbound>
+
+  <backend>
+    <base />
+  </backend>
+
+  <outbound>
+    <base />
+    <!-- [I] PII egress redaction is applied by the tool server or a response transform
+         using salted SHA-256; see policies/mcp-tool-firewall-schema.yaml -->
+  </outbound>
+
+  <on-error>
+    <base />
+  </on-error>
+</policies>
