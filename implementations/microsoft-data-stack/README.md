@@ -1,4 +1,4 @@
-# Microsoft Data Stack Reference Implementation (DATA BASH '26)
+# Microsoft Data Stack Reference Implementation
 
 Maps the vendor-neutral A.I.D. Triad onto Microsoft Fabric and Azure services. This directory is intentionally isolated from the core framework.
 

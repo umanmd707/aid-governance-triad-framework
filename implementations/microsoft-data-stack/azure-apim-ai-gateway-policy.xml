@@ -1,5 +1,5 @@
 <!--
-  A.I.D. Governance Triad - Azure API Management reference policy (DATA BASH '26)
+  A.I.D. Governance Triad - Azure API Management reference policy
   Reference only. Replace {{placeholders}}; verify element names against current APIM docs.
 -->
 <policies>

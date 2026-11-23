@@ -41,4 +41,6 @@ Repository: https://github.com/umanmd707/aid-governance-triad-framework
 Newsletter: BLISS Systems Thinking, https://lnkd.in/eHvCScwa
 LinkedIn: https://www.linkedin.com/in/umanmohammed/
 
-DATA BASH '26 supports Worldwide Cancer Research: https://databash.live/#charity
+DATA BASH '26 supports Worldwide Cancer Research: https://www.justgiving.com/page/data-bash-2026
+
+*The views in this article are my own and do not represent my employer or any other organization. It is educational material, not production, security, or legal advice.*

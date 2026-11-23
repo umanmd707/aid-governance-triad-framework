@@ -1,8 +1,10 @@
 # A.I.D. Governance Triad Framework
 
+> Personal project. The views and experience here are my own and do not represent my employer or any other organization. Reference material for education, not production advice.
+
 A vendor-neutral Zero Trust reference architecture for governing autonomous AI agents: **A**ttested Identity, **I**ntent & Integrity Verification, **D**ynamic Authority Scoping.
 
-Built on open standards: OAuth 2.0 Token Exchange (RFC 8693), OIDC and SPIFFE, Open Policy Agent (Rego), Model Context Protocol (MCP), and OpenTelemetry. It applies to multi-cloud agents, enterprise data lakes and distributed APIs. A Microsoft Fabric and Azure implementation is included separately for DATA BASH '26.
+Built on open standards: OAuth 2.0 Token Exchange (RFC 8693), OIDC and SPIFFE, Open Policy Agent (Rego), Model Context Protocol (MCP), and OpenTelemetry. It applies to multi-cloud agents, enterprise data lakes and distributed APIs. A Microsoft Fabric and Azure reference implementation is included separately.
 
 Author: Uman Ahmed Mohammed, Enterprise Solutions Architect
 Newsletter: [BLISS Systems Thinking](https://lnkd.in/eHvCScwa) | LinkedIn: https://www.linkedin.com/in/umanmohammed/ | Repository: https://github.com/umanmd707/aid-governance-triad-framework
@@ -96,6 +98,14 @@ The policy and schema are reference artifacts. Treat them as a starting point to
   note         = {Vendor-neutral Zero Trust reference architecture}
 }
 ```
+
+## Disclaimer
+
+This project reflects my personal views and experience. It is not affiliated with, endorsed by, or representative of my employer or any other organization or professional body I am associated with.
+
+It is a reference architecture for education and discussion. It is not production, security, legal, or compliance advice. The policies, schemas, and code are examples: test and adapt them to your own environment and requirements before any use, and rely on your own qualified advisers for decisions.
+
+The material is provided "as is", without warranty, under the MIT License. I take on no obligation to provide support, maintenance, updates, or responses. Issues and pull requests are welcome but are handled on a best-effort basis, with no promised timeline. Product and company names are trademarks of their owners, used for identification only; no endorsement is implied.
 
 ## License
 
