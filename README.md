@@ -1,35 +1,46 @@
 # A.I.D. Governance Triad Framework
 
-> Personal project. The views and experience here are my own and do not represent my employer or any other organization. Reference material for education, not production advice.
+> [!IMPORTANT]
+> **INDEPENDENT PROFESSIONAL REFERENCE ARCHITECTURE**
+>
+> The A.I.D. Governance Triad Framework is an independent personal research and professional initiative for education, architectural discussion and technical evaluation. It is not a validated production solution or certified security framework. No employer, institutional or technology-provider affiliation, sponsorship or endorsement is implied.
 
 A vendor-neutral Zero Trust reference architecture for governing autonomous AI agents: **A**ttested Identity, **I**ntent & Integrity Verification, **D**ynamic Authority Scoping.
 
-Built on open standards: OAuth 2.0 Token Exchange (RFC 8693), OIDC and SPIFFE, Open Policy Agent (Rego), Model Context Protocol (MCP), and OpenTelemetry. It applies to multi-cloud agents, enterprise data lakes and distributed APIs. A Microsoft Fabric and Azure reference implementation is included separately.
+The framework draws on open standards, protocols and technologies, including OAuth 2.0 Token Exchange (RFC 8693), OIDC, SPIFFE, Open Policy Agent (Rego), Model Context Protocol (MCP) and OpenTelemetry. It explores governance patterns for multi-cloud agents, enterprise data lakes and distributed APIs. A Microsoft Fabric and Azure reference architecture blueprint is included separately.
 
-Author: Uman Ahmed Mohammed, Enterprise Solutions Architect
-Newsletter: [BLISS Systems Thinking](https://lnkd.in/eHvCScwa) | LinkedIn: https://www.linkedin.com/in/umanmohammed/ | Repository: https://github.com/umanmd707/aid-governance-triad-framework
+**Author:** Uman Ahmed Mohammed, Enterprise Solutions Architect  
+**Newsletter:** [BLISS Systems Thinking](https://lnkd.in/eHvCScwa) | [LinkedIn](https://www.linkedin.com/in/umanmohammed/) | [Repository](https://github.com/umanmd707/aid-governance-triad-framework)
 
 ## The problem
 
-Legacy IAM assumes deterministic callers: a service account does what its code does. An agent chooses its own actions at runtime, from natural language, and can be steered by content it reads. Giving that agent a shared service principal creates a confused deputy: it holds broad authority, and nothing ties its actions back to the human who asked.
+Traditional IAM policies often govern identities and permissions without explicitly accounting for the dynamic actions an AI agent selects at runtime. An agent can interpret natural language, choose tools and be influenced by untrusted content it reads. Giving that agent a broadly privileged shared service principal without task-level authorization or delegation context can create confused-deputy risks and weaken accountability to the human initiator.
+
+A.I.D. proposes connecting identity, intent and authority at the point of action, rather than relying on authentication alone.
 
 ## The three pillars
 
-| Pillar | Control | Standards |
+| Pillar | Proposed architectural controls | Relevant standards and technologies |
 |---|---|---|
-| **A - Attested Identity** | No shared service principals. Every call carries a delegation chain: Human Initiator, Orchestrator Agent, Sub-Agent or MCP Tool. | RFC 8693 (`sub` + nested `act`), OIDC, SPIFFE |
-| **I - Intent & Integrity** | Context hygiene against indirect prompt injection, deterministic tool firewall (read-only SQL AST validation), salted SHA-256 PII redaction on egress, behavioral attestation. | MCP, OpenTelemetry |
-| **D - Dynamic Authority** | Ephemeral JIT tokens (300 s TTL or less), permissions = User_Auth ∩ Agent_Auth ∩ Task_Scope, risk-adaptive execution. | OPA / Rego |
+| **A — Attested Identity** | Prefer dedicated agent identities over broadly shared service principals. Preserve verifiable delegation context from the human initiator through the orchestrator, sub-agent and tool invocation, where supported. | RFC 8693 (`sub` and nested `act`), OIDC, SPIFFE |
+| **I — Intent & Integrity Verification** | Context hygiene against indirect prompt injection, deterministic tool firewall (read-only SQL AST validation), illustrative salted SHA-256 PII pseudonymization on egress, and behavioral attestation. | MCP, OpenTelemetry |
+| **D — Dynamic Authority Scoping** | Ephemeral just-in-time tokens with a proposed maximum TTL of 300 seconds; permissions constrained by the intersection of `User_Auth`, `Agent_Auth` and `Task_Scope`; risk-adaptive execution. | OPA / Rego |
 
-### Risk-adaptive execution matrix
+The controls and thresholds are proposed framework design choices, not requirements imposed by the referenced standards. Hashing alone does not guarantee anonymization or adequate protection of personal data. Prompt-injection controls reduce risk but do not establish that an agent is immune to manipulation.
 
-| Tier | Typical action | Control |
+### Illustrative risk-adaptive execution matrix
+
+| Tier | Typical action | Proposed control |
 |---|---|---|
-| 1 - Auto-approve | Low-risk reads | Token and scope check only |
-| 2 - Policy check | Governed data queries | Tier 1 plus prompt shield, SQL AST, PII redaction |
-| 3 - Human-in-the-loop | Writes, external sends, bulk export | Tier 2 plus fresh approval from a human who is not the initiator |
+| 1 — Auto-approve | Low-risk reads | Token and scope checks |
+| 2 — Policy check | Governed data queries | Tier 1 plus prompt shield, SQL AST validation and PII egress controls |
+| 3 — Human-in-the-loop | Writes, external sends, bulk export | Tier 2 plus fresh approval from a human who is not the initiator |
+
+The tier assignments are illustrative and should be adapted to the organization's data sensitivity, threat model and approval requirements.
 
 ## Control plane
+
+The following conceptual diagram illustrates the proposed delegation and runtime control flow. It does not imply that all referenced controls have been integrated or deployed.
 
 ```
  Human ──► Orchestrator Agent ──► Sub-Agent ──► MCP Tool Call
@@ -50,63 +61,80 @@ Legacy IAM assumes deterministic callers: a service account does what its code d
       Data lakes · Warehouses · APIs · SaaS
 ```
 
+The token lifetime and telemetry pattern shown are illustrative design choices. Delegation claims require appropriate issuance, cryptographic verification and trust validation; the presence of a claim alone does not establish identity attestation.
+
 ## Quickstart
 
-Install [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa), then from the repo root:
+The repository includes an illustrative OPA policy and sample input for local evaluation. Install [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa), then run the following commands from the repository root:
 
 ```bash
 opa check policies/ --strict
 opa eval -d policies/ -i examples/sample-opa-input.json "data.aid.dynamic_authority.decision" -f pretty
 ```
 
-The sample payload returns `allow: true` at tier `policy_check`. Edit `examples/sample-opa-input.json` to see denials:
+The expected result for the supplied sample payload is `allow: true` at tier `policy_check`. Modify a copy of `examples/sample-opa-input.json` to explore the following expected denial conditions:
 
-- Set `exp` to `1790000700` (TTL of 700 s) and `deny_reasons` contains `token_ttl_exceeds_300s`.
-- Set `request.scope` to `sql:read:finance` (allowed for the user, not in the task scope) and you get `scope_outside_triple_intersection`.
-- Set `request.risk` to `high` and you get `hitl_approval_missing` until an approval from a different human is added.
+- Set `exp` to `1790000700` (TTL of 700 seconds for the supplied sample) to trigger `token_ttl_exceeds_300s`.
+- Set `request.scope` to `sql:read:finance` (allowed for the user but outside the task scope) to trigger `scope_outside_triple_intersection`.
+- Set `request.risk` to `high` to trigger `hitl_approval_missing` until an approval from a different human is supplied.
+
+These are illustrative policy-evaluation examples, not end-to-end security tests or evidence of production validation.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `policies/opa-dynamic-authority.rego` | Delegation chain, TTL, triple intersection, HITL gate |
-| `policies/mcp-tool-firewall-schema.yaml` | Prompt shield, SQL AST and PII egress spec |
-| `modules/agentic-ai-governance/` | Multi-agent orchestration and MCP registry blueprint |
-| `modules/data-platform-governance/` | Cross-cloud lakehouse blueprint |
-| `implementations/microsoft-data-stack/` | Fabric, Entra Agent ID, APIM, Purview reference |
-| `examples/` | Test payload for `opa eval` |
-| `docs/` | Companion LinkedIn article |
+| [`policies/opa-dynamic-authority.rego`](policies/opa-dynamic-authority.rego) | Delegation chain, TTL, triple intersection and human-approval gate |
+| [`policies/mcp-tool-firewall-schema.yaml`](policies/mcp-tool-firewall-schema.yaml) | Proposed prompt shield, SQL AST and PII egress specifications |
+| [`modules/agentic-ai-governance/`](modules/agentic-ai-governance/) | Multi-agent orchestration and MCP registry blueprint |
+| [`modules/data-platform-governance/`](modules/data-platform-governance/) | Cross-cloud lakehouse blueprint |
+| [`implementations/microsoft-data-stack/`](implementations/microsoft-data-stack/) | Fabric, Entra Agent ID, APIM and Purview reference blueprint |
+| [`examples/`](examples/) | Sample policy-evaluation payload |
+| [`docs/`](docs/) | Companion LinkedIn article |
 
-## 30-60-90 day adoption roadmap
+## Illustrative 30–60–90 day adoption roadmap
 
-**Days 1-30: see and stop sharing.** Inventory every agent, MCP server and credential it uses. Replace shared service principals with per-agent identities. Turn on OpenTelemetry for tool calls.
-**Days 31-60: constrain.** Put a gateway in front of MCP servers. Deploy the firewall spec in monitor mode, then enforce. Issue JIT tokens with a 300 s TTL and move one workload to the OPA policy.
-**Days 61-90: govern by risk.** Classify tools into the three tiers. Wire human approval for tier 3. Review denial telemetry weekly and tune scopes and baselines.
+This roadmap is a proposed evaluation and adoption sequence, not a committed delivery schedule. Timing and implementation depend on organizational readiness, risk and validation results.
+
+**Days 1–30: Establish visibility and identity boundaries.** Inventory agents, MCP servers and the credentials they use. Evaluate replacing broadly shared service principals with dedicated agent identities. Assess telemetry coverage for tool calls using OpenTelemetry.
+
+**Days 31–60: Constrain authority.** Evaluate an MCP gateway and the proposed firewall controls in monitor mode before considering enforcement. Assess short-lived just-in-time tokens, using the framework's proposed 300-second maximum TTL as a starting point. Pilot the OPA policy with a suitably bounded workload.
+
+**Days 61–90: Govern by risk.** Classify tools using the proposed risk tiers. Evaluate independent human approval for Tier 3 actions. Review denial telemetry and refine scopes, thresholds and baselines before broader adoption.
 
 ## Status and scope
 
-The policy and schema are reference artifacts. Treat them as a starting point to adapt and test against your own identity provider, token format and tool catalog before production use.
+A.I.D. is a reference architecture with illustrative policies, schemas, sample inputs and implementation blueprints. These artifacts are starting points for technical evaluation, not a complete deployable security platform.
+
+The sample policy does not by itself establish trusted token issuance or verification, enforce all tool-level controls, or provide end-to-end security assurance. Integration with identity providers, gateways, policy enforcement points, telemetry systems and approval workflows requires separate design, testing and validation. No production deployment, measured security effectiveness, certification or compliance outcome is claimed by this repository.
 
 ## Citation
+
+If you reference the framework in research, technical publications or presentations, please cite the repository and identify the version or commit used where relevant.
 
 ```bibtex
 @misc{mohammed2026aid,
   author       = {Uman Ahmed Mohammed},
   title        = {The A.I.D. Governance Triad Framework: Attested Identity, Intent and Integrity Verification, Dynamic Authority Scoping for AI Agents},
   year         = {2026},
-  howpublished = {DATA BASH '26 lightning talk, \url{https://github.com/umanmd707/aid-governance-triad-framework}},
+  howpublished = {GitHub repository},
+  url          = {https://github.com/umanmd707/aid-governance-triad-framework},
   note         = {Vendor-neutral Zero Trust reference architecture}
 }
 ```
 
 ## Disclaimer
 
-This project reflects my personal views and experience. It is not affiliated with, endorsed by, or representative of my employer or any other organization or professional body I am associated with.
+**Purpose and limitations.** The A.I.D. Governance Triad Framework is an independent personal research and professional reference architecture intended for education, technical exploration and industry discussion. The architectural patterns, policies, schemas and examples are illustrative reference materials. They do not constitute validated production solutions, certified security controls or professional security, legal or compliance advice. Organizations should independently evaluate, adapt and validate the materials against their own requirements and threat models before operational adoption.
 
-It is a reference architecture for education and discussion. It is not production, security, legal, or compliance advice. The policies, schemas, and code are examples: test and adapt them to your own environment and requirements before any use, and rely on your own qualified advisers for decisions.
+**Independence.** This project does not represent the views, products or services of any employer, academic institution, professional association or referenced technology provider. No affiliation, sponsorship or endorsement is implied.
 
-The material is provided "as is", without warranty, under the MIT License. I take on no obligation to provide support, maintenance, updates, or responses. Issues and pull requests are welcome but are handled on a best-effort basis, with no promised timeline. Product and company names are trademarks of their owners, used for identification only; no endorsement is implied.
+**Warranty and support.** The materials are provided "AS IS", without warranty, subject to the MIT License and applicable law. No obligation to provide maintenance, security updates, support, responses or future development is assumed. Issues and pull requests may be considered on a best-effort basis, without a promised response or resolution timeline.
+
+**Third-party rights.** Referenced standards, technologies, products and trademarks remain subject to their respective intellectual property rights and licensing terms. Product and company names are used for identification only; no endorsement is implied.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Copyright © 2026 Uman Ahmed Mohammed.
+
+The original repository materials are made available under the [MIT License](LICENSE), subject to applicable third-party rights. The MIT License permits use, modification and redistribution, including commercial reuse, subject to its terms and required notices. The educational and reference purpose described above does not impose additional restrictions on rights granted under the MIT License.
