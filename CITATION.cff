@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you reference this framework in research, publications or presentations, please cite this repository."
+title: "A.I.D. Governance Triad Framework"
+authors:
+  - family-names: "Mohammed"
+    given-names: "Uman Ahmed"
+type: software
+abstract: "An independent, vendor-neutral Zero Trust reference architecture for AI agent governance based on Attested Identity, Intent and Integrity Verification, and Dynamic Authority Scoping."
+repository-code: "https://github.com/umanmd707/aid-governance-triad-framework"
+keywords:
+  - Agentic AI
+  - AI Governance
+  - Zero Trust
+  - AI Agent Identity
+  - Intent Verification
+  - Dynamic Authorization
+  - Enterprise Architecture
