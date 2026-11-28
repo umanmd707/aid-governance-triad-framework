@@ -133,8 +133,18 @@ If you reference the framework in research, technical publications or presentati
 
 **Third-party rights.** Referenced standards, technologies, products and trademarks remain subject to their respective intellectual property rights and licensing terms. Product and company names are used for identification only; no endorsement is implied.
 
-## License
+## Copyright and Licensing
 
 Copyright © 2026 Uman Ahmed Mohammed.
 
-The original repository materials are made available under the [MIT License](LICENSE), subject to applicable third-party rights. The MIT License permits use, modification and redistribution, including commercial reuse, subject to its terms and required notices. The educational and reference purpose described above does not impose additional restrictions on rights granted under the MIT License.
+### Previously Published Materials
+
+The [v1.0.0-mit Reference Edition](https://github.com/umanmd707/aid-governance-triad-framework/releases/tag/v1.0.0-mit) and other materials previously published under the [MIT License](LICENSE) remain subject to their original licensing terms.
+
+### Future Original Contributions
+
+New original materials expressly designated as reserved-rights contributions are not granted an open-source license unless explicitly stated.
+
+See [COPYRIGHT.md](COPYRIGHT.md) for the copyright, licensing and usage policy.
+
+Nothing in this policy revokes permissions previously granted under the MIT License.
